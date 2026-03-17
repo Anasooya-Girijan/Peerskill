@@ -1,0 +1,77 @@
+{% extends 'peerskill/base.html' %}
+{% load static %}
+
+{% block hide_left_sidebar %}d-none{% endblock %}
+{% block hide_right_sidebar %}d-none{% endblock %}
+{% block main_full_width %}no-sidebars bg-white{% endblock %}
+
+{% block search_bar %}{% endblock %}
+
+{% block content %}
+<div class="rich-landing">
+    <!-- Hero Section -->
+    <section class="hero-v2">
+        <div class="hero-v2-content">
+            <h1 class="hero-v2-title animate-fade-in">Master Your Studies with <span class="text-gradient">Peer Skill</span></h1>
+            <p class="hero-v2-description animate-slide-up">
+                The ultimate academic marketplace for Vidya Academy. Connect with peers, solve complex problems, and excel together with expert faculty guidance.
+            </p>
+            <div class="hero-v2-cta">
+                <a href="{% url 'register' %}" class="btn btn-primary btn-glow">Get Started</a>
+                <a href="{% url 'login' %}" class="btn btn-outline">Learn More</a>
+            </div>
+        </div>
+        <div class="hero-v2-image-wrapper">
+            <img src="{% static 'peerskill/peer_learning_college.png' %}" alt="Peer Learning" class="hero-v2-image">
+            <div class="hero-blob"></div>
+        </div>
+    </section>
+
+    <!-- Stats/Impact Section -->
+    <section class="impact-section">
+        <div class="impact-item">
+            <span class="impact-count">500+</span>
+            <span class="impact-label">Students Joined</span>
+        </div>
+        <div class="impact-item">
+            <span class="impact-count">1.2k+</span>
+            <span class="impact-label">Doubts Resolved</span>
+        </div>
+        <div class="impact-item">
+            <span class="impact-count">50+</span>
+            <span class="impact-label">Expert Faculty</span>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-v2">
+        <h2 class="section-title">Why Choose Peer Skill?</h2>
+        <div class="feature-v2-grid">
+            <div class="feature-v2-card">
+                <div class="feature-v2-icon icon-bg-orange"><i class="fa-solid fa-bolt"></i></div>
+                <h3>Instant Help</h3>
+                <p>Post your doubts and get answers from high-performing peers within minutes.</p>
+            </div>
+            <div class="feature-v2-card">
+                <div class="feature-v2-icon icon-bg-green"><i class="fa-solid fa-shield-halved"></i></div>
+                <h3>Verified Content</h3>
+                <p>Faculty members review top answers to ensure you're getting accurate information.</p>
+            </div>
+            <div class="feature-v2-card">
+                <div class="feature-v2-icon icon-bg-blue"><i class="fa-solid fa-users"></i></div>
+                <h3>Active Community</h3>
+                <p>Build your reputation by helping others and become a subject matter expert.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="rich-cta-section">
+        <div class="cta-card">
+            <h2>Ready to elevate your academic journey?</h2>
+            <p>Join the community of students at Vidya Academy and start learning better today.</p>
+            <a href="{% url 'register' %}" class="btn btn-white">Join Peer Skill Now</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

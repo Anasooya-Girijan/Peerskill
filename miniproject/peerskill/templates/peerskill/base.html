@@ -1,0 +1,215 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Peer Skill{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'peerskill/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MathJax for Math Symbols -->
+    <script type="text/javascript" id="MathJax-script" async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+    </script>
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']],
+          processEscapes: true
+        }
+      };
+    </script>
+</head>
+
+<body>
+
+    <!-- Top Bar -->
+    <header class="top-bar">
+        <div class="top-bar-container">
+            {% if user.is_authenticated %}
+            <button class="mobile-menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+            {% endif %}
+            <a href="{% url 'home' %}" class="logo">
+                <i class="fa-solid fa-cubes"></i> <span>Peer</span>Skill
+            </a>
+
+            {% block search_bar %}
+            <div class="search-container">
+                <form action="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}" method="GET">
+                    <div class="search-input-wrapper">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" name="q" class="search-input" placeholder="Search for questions, topics..." value="{{ query|default:'' }}">
+                    </div>
+                </form>
+            </div>
+            {% endblock %}
+
+            <nav class="top-nav">
+                {% if user.is_authenticated %}
+                <div class="top-nav-user-actions">
+                    <a href="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?tab=profile" class="user-profile-top">
+                        {% if not is_faculty and student and student.profile_photo %}
+                            <img src="{{ student.profile_photo.url }}" alt="Profile" class="avatar-sm">
+                        {% elif is_faculty and faculty and faculty.profile_photo %}
+                            <img src="{{ faculty.profile_photo.url }}" alt="Profile" class="avatar-sm">
+                        {% else %}
+                            <div class="avatar-sm-placeholder"><i class="fa-solid {% if is_faculty %}fa-user-tie{% else %}fa-user-graduate{% endif %}"></i></div>
+                        {% endif %}
+                        <span class="user-name-top">{{ user.first_name }} {{ user.last_name }}</span>
+                    </a>
+                    
+                    <a href="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?tab=notifications"
+                        class="notification-bell" title="Notifications">
+                        <i class="fa-solid fa-bell"></i>
+                        {% if unread_count and unread_count > 0 %}
+                        <span class="badge">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <a href="{% url 'logout' %}" class="logout-link" title="Logout">
+                    <i class="fa-solid fa-power-off"></i>
+                </a>
+                {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary">Log in</a>
+                <a href="{% url 'register' %}" class="btn btn-primary">Sign up</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+        <!-- Left Sidebar -->
+        <aside id="sidebar" class="left-sidebar {% block hide_left_sidebar %}{% endblock %}">
+            {% if user.is_authenticated %}
+            <div class="sidebar-user-card">
+                <div class="avatar-md-wrapper">
+                    {% if not is_faculty and student and student.profile_photo %}
+                        <img src="{{ student.profile_photo.url }}" alt="Profile" class="avatar-sm">
+                    {% elif is_faculty and faculty and faculty.profile_photo %}
+                        <img src="{{ faculty.profile_photo.url }}" alt="Profile" class="avatar-sm">
+                    {% else %}
+                        <i class="fa-solid {% if is_faculty %}fa-user-tie{% else %}fa-user-graduate{% endif %} sidebar-default-avatar"></i>
+                    {% endif %}
+                </div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ user.first_name }} {{ user.last_name }}</div>
+                    <div class="sidebar-user-role">{% if is_faculty %}Faculty{% else %}Student{% endif %}</div>
+                </div>
+            </div>
+            {% endif %}
+
+
+            <nav class="nav-links">
+                <a href="{% url 'home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                    <i class="fa-solid fa-home"></i> Home
+                </a>
+                
+                {% if user.is_authenticated %}
+                <div class="nav-group">DASHBOARD</div>
+                <a href="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?tab=feed" 
+                   class="nav-item" id="nav-feed">
+                    <i class="fa-solid fa-list-ul"></i> Feed
+                </a>
+                <a href="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?tab=notifications" 
+                   class="nav-item" id="nav-notifications">
+                    <i class="fa-solid fa-bell"></i> Notifications
+                    {% if unread_count %}<span class="sidebar-count">{{ unread_count }}</span>{% endif %}
+                </a>
+                {% if not is_faculty %}
+                <a href="{% url 'student_dashboard' %}?tab=my-questions" class="nav-item" id="nav-my-questions">
+                    <i class="fa-solid fa-circle-question"></i> My Questions
+                </a>
+                {% endif %}
+                <a href="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?tab=search" 
+                   class="nav-item" id="nav-search">
+                    <i class="fa-solid fa-search"></i> Search
+                </a>
+                <a href="{% if is_faculty %}{% url 'faculty_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?tab=profile" 
+                   class="nav-item" id="nav-profile">
+                    <i class="fa-solid fa-user"></i> Profile
+                </a>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <script>
+            function toggleSidebar() {
+                const sidebar = document.getElementById('sidebar');
+                sidebar.classList.toggle('mobile-open');
+            }
+        </script>
+
+        <!-- Main Content -->
+        <main class="main-content full-width-layout">
+            {% if messages %}
+            <div class="messages">
+                {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags }}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="right-sidebar {% block hide_right_sidebar %}{% endblock %}">
+        </aside>
+    </div>
+
+    <script>
+        function switchMathTab(tabBtn, groupId) {
+            const keyboard = tabBtn.closest('.math-keyboard-container');
+            keyboard.querySelectorAll('.math-tab-btn').forEach(btn => btn.classList.remove('active'));
+            tabBtn.classList.add('active');
+            keyboard.querySelectorAll('.math-symbol-group').forEach(group => group.classList.remove('active'));
+            keyboard.querySelector(`#${groupId}`).classList.add('active');
+        }
+
+        function insertMathSymbol(textareaName, symbol) {
+            const container = event.target.closest('.math-keyboard-container').parentElement;
+            const textarea = container.querySelector(`textarea[name="${textareaName}"]`);
+            if (!textarea) return;
+
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            const before = text.substring(0, start);
+            const after = text.substring(end);
+
+            textarea.value = before + symbol + after;
+            textarea.selectionStart = textarea.selectionEnd = start + symbol.length;
+            textarea.focus();
+            
+            // Trigger preview update
+            updateMathPreview(textarea);
+        }
+
+        function updateMathPreview(textarea) {
+            const container = textarea.parentElement;
+            const previewContent = container.querySelector('.math-preview-content');
+            if (previewContent) {
+                previewContent.innerText = textarea.value;
+                if (window.MathJax) {
+                    MathJax.typesetPromise([previewContent]).catch((err) => console.log(err));
+                }
+            }
+        }
+
+        // Initialize previews for all math-enabled textareas
+        document.addEventListener('DOMContentLoaded', function() {
+            const textareas = document.querySelectorAll('textarea[name="content"]');
+            textareas.forEach(textarea => {
+                textarea.addEventListener('input', () => updateMathPreview(textarea));
+                // Initial update if there's content
+                if (textarea.value) updateMathPreview(textarea);
+            });
+        });
+    </script>
+</body>
+
+</html>

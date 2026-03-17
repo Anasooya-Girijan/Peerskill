@@ -1,0 +1,167 @@
+{% extends 'peerskill/base.html' %}
+
+{% block content %}
+
+<!-- Include Choices.js for multi-select -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+
+<div class="form-container">
+
+<div class="mb-20">
+    <a href="javascript:history.back()" class="back-btn-v2">
+        <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<h2>Edit Profile</h2>
+
+<form method="POST" enctype="multipart/form-data">
+
+{% csrf_token %}
+
+<div class="form-group">
+    <div class="profile-photo-management">
+        <div class="clickable-photo" onclick="openPhotoModal()">
+            {% if profile.profile_photo %}
+                <img src="{{ profile.profile_photo.url }}" alt="Profile" id="profile-preview">
+            {% else %}
+                <div class="profile-photo-placeholder" style="width: 150px; height: 150px; font-size: 60px;">
+                    <i class="fa-solid {% if is_faculty %}fa-user-tie{% else %}fa-user-graduate{% endif %}"></i>
+                </div>
+            {% endif %}
+        </div>
+        <div class="change-photo-text" onclick="openPhotoModal()">Change profile photo</div>
+    </div>
+    
+    <!-- Hidden inputs for photo management -->
+    <input type="file" name="profile_photo" id="photo-input" style="display: none;" onchange="previewSelectedPhoto(this)">
+    <input type="checkbox" name="remove_photo" id="remove-photo-checkbox" style="display: none;">
+</div>
+
+<!-- Instagram Style Modal -->
+<div id="photo-modal" class="insta-modal-overlay" onclick="closePhotoModal(event)">
+    <div class="insta-modal" onclick="event.stopPropagation()">
+        <div class="insta-modal-header">
+            <h3>Change Profile Photo</h3>
+        </div>
+        <button type="button" class="insta-modal-btn primary" onclick="triggerPhotoUpload()">Upload Photo</button>
+        {% if profile.profile_photo %}
+        <button type="button" class="insta-modal-btn danger" onclick="markPhotoForRemoval()">Remove Current Photo</button>
+        {% endif %}
+        <button type="button" class="insta-modal-btn" onclick="closePhotoModal()">Cancel</button>
+    </div>
+</div>
+
+{% if is_faculty %}
+<div class="form-group">
+    <label>College ID</label>
+    <input type="text" name="college_id" value="{{ profile.college_id|default:'' }}">
+</div>
+
+<div class="form-group">
+    <label>Specialized Areas</label>
+    <select id="faculty-domains" name="faculty_domains[]" multiple></select>
+    <input type="hidden" id="current-specialization" value="{{ profile.specialization }}">
+</div>
+{% else %}
+<div class="form-group">
+    <label>Semester</label>
+    <input type="text" name="semester" value="{{ profile.semester|default:'' }}">
+</div>
+
+<div class="form-group">
+    <label>Batch</label>
+    <input type="text" name="batch" value="{{ profile.batch|default:'' }}" placeholder="2023-2027">
+</div>
+
+<div class="form-group">
+    <label>Department</label>
+    <input type="text" name="department" value="{{ profile.department|default:'' }}">
+</div>
+
+<div class="form-group">
+    <label>Interested Domains</label>
+    <select id="student-domains" name="student_domains[]" multiple></select>
+    <input type="hidden" id="current-domains" value="{{ profile.domains }}">
+</div>
+{% endif %}
+
+<button type="submit" class="btn btn-primary">Update Profile</button>
+
+</form>
+
+</div>
+
+<script>
+    const btechDomains = [
+        "Linear Algebra and Calculus", "Engineering Physics", "Engineering Chemistry", "Engineering Mechanics", "Engineering Graphics", "Basics of Civil Engineering", "Basics of Mechanical Engineering", "Basics of Electrical Engineering", "Basics of Electronics Engineering", "Vector Calculus, Differential Equations and Transforms", "Programming in C", "Design and Engineering", "Partial Differential Equations and Complex Analysis", "Discrete Mathematical Structures", "Data Structures", "Logic System Design", "Object Oriented Programming using Java", "Graph Theory", "Computer Organization and Architecture", "Operating Systems", "Database Management Systems", "Formal Languages and Automata Theory", "Computer Networks", "Microprocessors and Microcontrollers", "System Software", "Compiler Design", "Design and Analysis of Algorithms", "Computer Graphics", "Artificial Intelligence", "Distributed Computing", "Electrical Circuits", "Electromagnetic Field Theory", "Electronic Devices and Circuits", "Signals and Systems", "Electrical Machines", "Power Systems", "Linear Control Systems", "Power Electronics", "Power System Analysis", "Electric Drives", "Network Theory", "Analog Circuits", "Digital Electronics", "Electromagnetic Theory", "Analog Communication", "Digital Signal Processing", "Engineering Geology", "Mechanics of Solids", "Fluid Mechanics", "Structural Analysis", "Geotechnical Engineering", "Transportation Engineering", "Environmental Engineering", "Design of Concrete Structures", "Fluid Mechanics and Machinery", "Metallurgy and Material Science", "Engineering Thermodynamics", "Manufacturing Technology", "Probability, Statistics and Numerical Methods", "Heat Transfer", "Machine Design", "Industrial Engineering", "Machine Learning"
+    ];
+
+    function openPhotoModal() {
+        document.getElementById('photo-modal').style.display = 'flex';
+    }
+
+    function closePhotoModal(event) {
+        document.getElementById('photo-modal').style.display = 'none';
+    }
+
+    function triggerPhotoUpload() {
+        document.getElementById('photo-input').click();
+        closePhotoModal();
+    }
+
+    function markPhotoForRemoval() {
+        document.getElementById('remove-photo-checkbox').checked = true;
+        document.getElementById('profile-preview').style.opacity = '0.3';
+        closePhotoModal();
+    }
+
+    function previewSelectedPhoto(input) {
+        if (input.files && input.files[0]) {
+            document.getElementById('remove-photo-checkbox').checked = false;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('profile-preview');
+                if (preview) {
+                    preview.src = e.target.result;
+                    preview.style.opacity = '1';
+                }
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function initMultiSelect(selectId, hiddenInputId) {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        
+        const currentValue = document.getElementById(hiddenInputId).value;
+        const currentDomains = currentValue ? currentValue.split(',') : [];
+
+        btechDomains.forEach(domain => {
+            const option = document.createElement("option");
+            option.value = domain;
+            option.textContent = domain;
+            if (currentDomains.includes(domain)) {
+                option.selected = true;
+            }
+            select.appendChild(option);
+        });
+
+        new Choices(select, {
+            removeItemButton: true,
+            searchEnabled: true,
+            placeholderValue: "Select domains",
+            maxItemCount: 10
+        });
+    }
+
+    if (document.getElementById("student-domains")) {
+        initMultiSelect("student-domains", "current-domains");
+    } else if (document.getElementById("faculty-domains")) {
+        initMultiSelect("faculty-domains", "current-specialization");
+    }
+</script>
+
+{% endblock %}

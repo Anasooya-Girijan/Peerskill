@@ -1,0 +1,414 @@
+{% extends 'peerskill/base.html' %}
+{% block main_full_width %}full-width-layout{% endblock %}
+
+{% block hide_right_sidebar %}d-none{% endblock %}
+{% block title %}Dashboard - Peer Skill{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-header">
+    <h1 id="page-title">Top Questions</h1>
+    <div id="ask-btn-container">
+        <button class="btn btn-primary" onclick="showTab('ask', this)">Ask Question</button>
+    </div>
+</div>
+
+<!-- Tabs now handled by sidebar -->
+
+<!-- FEED TAB -->
+<div id="feed" class="tab-content active">
+    <!-- Duplicate Check Search Bar -->
+    <!-- Duplicate Check Search Bar removed as per request -->
+
+    <div class="feed-container">
+        {% if query %}
+        <div class="search-feedback mb-20">
+            <h3 class="font-400">Search results for: "<strong>{{ query }}</strong>"</h3>
+            <p class="color-light f-13 mt-5">Didn't find what you were looking for? <a href="#" onclick="showTab('ask')"
+                    class="color-orange fw-600">Ask your own question</a></p>
+        </div>
+        {% endif %}
+
+        {% for q in feed_questions %}
+        <div class="professional-card-v4">
+            <div class="card-v4-header">
+                <div class="user-avatar-small">
+                    {% if q.user.studentprofile.profile_photo %}
+                    <img src="{{ q.user.studentprofile.profile_photo.url }}" class="avatar-xs">
+                    {% else %}
+                    <i class="fa-solid fa-user-circle"></i>
+                    {% endif %}
+                </div>
+                <div class="user-meta-v4">
+                    <span class="user-name-v4">{{ q.user.get_full_name }}</span>
+                    <span class="user-time-v4">asked {{ q.created_at|date:"d M, Y" }} at {{ q.created_at|date:"h:i A" }}</span>
+                </div>
+            </div>
+            
+            <div class="card-v4-content">
+                <a href="{% url 'question_detail' q.id %}" class="question-title-v4">{{ q.content }}</a>
+            </div>
+
+            <div class="card-v4-footer">
+                <div class="tag-row-v4">
+                    {% for tag in q.tag_list %}
+                        <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                
+                <div class="stats-row-v4">
+                    <span><i class="fa-regular fa-eye"></i> {{ q.views|default:"0" }} views</span>
+                    <span><i class="fa-regular fa-comment"></i> {{ q.answers.count }} answers</span>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="empty-msg">No questions found matching your criteria.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ASK QUESTION TAB-->
+<div id="ask" class="tab-content">
+    <div class="ask-question-guidelines">
+        <h3>Writing a good question</h3>
+        <p>You're ready to ask an academic question. Please ensure you've searched for duplicates first!</p>
+        <ul class="guidelines-list">
+            <li>Summarize your problem in a clear title.</li>
+            <li>Describe your problem in more detail.</li>
+            <li>Our NLP engine will automatically tag the domain for you.</li>
+        </ul>
+    </div>
+
+    <form method="POST" action="{% url 'post_question' %}" class="ask-question-form">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Question Body</label>
+            <p class="form-helper mb-5">Introduce the problem and expand on what you put in the title. Minimum 20
+                characters.</p>
+            <div class="math-keyboard-container mb-10">
+                <div class="math-keyboard-header">
+                    <span class="math-keyboard-title"><i class="fa-solid fa-keyboard mr-5"></i> Math Keyboard</span>
+                    <div class="math-tabs-nav">
+                        <button type="button" class="math-tab-btn active" onclick="switchMathTab(this, 'basic-math-s')">Basic</button>
+                        <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'advanced-math-s')">Advanced</button>
+                        <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'greek-math-s')">Greek</button>
+                        <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'logic-math-s')">Logic</button>
+                    </div>
+                </div>
+                <div class="math-keyboard-body">
+                    <!-- Basic Math -->
+                    <div class="math-symbol-group active" id="basic-math-s">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\frac{a}{b}$')"><span class="symbol-preview">$\frac{a}{b}$</span><span class="symbol-label">Frac</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\sqrt{x}$')"><span class="symbol-preview">$\sqrt{x}$</span><span class="symbol-label">Root</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$x^2$')"><span class="symbol-preview">$x^2$</span><span class="symbol-label">Pow</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$x_i$')"><span class="symbol-preview">$x_i$</span><span class="symbol-label">Sub</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$±$')"><span class="symbol-preview">$±$</span><span class="symbol-label">PlusMinus</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$×$')"><span class="symbol-preview">$×$</span><span class="symbol-label">Times</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$÷$')"><span class="symbol-preview">$÷$</span><span class="symbol-label">Div</span></button>
+                    </div>
+                    <!-- Advanced Math -->
+                    <div class="math-symbol-group" id="advanced-math-s">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∫$')"><span class="symbol-preview">$∫$</span><span class="symbol-label">Int</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∑$')"><span class="symbol-preview">$∑$</span><span class="symbol-label">Sum</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\lim_{x → ∞}$')"><span class="symbol-preview">$\lim$</span><span class="symbol-label">Lim</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∂$')"><span class="symbol-preview">$∂$</span><span class="symbol-label">Part</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∞$')"><span class="symbol-preview">$∞$</span><span class="symbol-label">Inf</span></button>
+                    </div>
+                    <!-- Greek Letters -->
+                    <div class="math-symbol-group" id="greek-math-s">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$α$')"><span class="symbol-preview">$α$</span><span class="symbol-label">Alpha</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$β$')"><span class="symbol-preview">$β$</span><span class="symbol-label">Beta</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$γ$')"><span class="symbol-preview">$γ$</span><span class="symbol-label">Gamma</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$θ$')"><span class="symbol-preview">$θ$</span><span class="symbol-label">Theta</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$π$')"><span class="symbol-preview">$π$</span><span class="symbol-label">Pi</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$σ$')"><span class="symbol-preview">$σ$</span><span class="symbol-label">Sigma</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$ω$')"><span class="symbol-preview">$ω$</span><span class="symbol-label">Omega</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$λ$')"><span class="symbol-preview">$λ$</span><span class="symbol-label">Lambda</span></button>
+                    </div>
+                    <!-- Logic & Sets -->
+                    <div class="math-symbol-group" id="logic-math-s">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$≠$')"><span class="symbol-preview">$≠$</span><span class="symbol-label">NotEq</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∀$')"><span class="symbol-preview">$∀$</span><span class="symbol-label">ForAll</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∃$')"><span class="symbol-preview">$∃$</span><span class="symbol-label">Exists</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∈$')"><span class="symbol-preview">$∈$</span><span class="symbol-label">In</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$⊂$')"><span class="symbol-preview">$⊂$</span><span class="symbol-label">Subset</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∪$')"><span class="symbol-preview">$∪$</span><span class="symbol-label">Union</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∩$')"><span class="symbol-preview">$∩$</span><span class="symbol-label">Cap</span></button>
+                    </div>
+                </div>
+            </div>
+            <textarea name="content" rows="6" required placeholder="What are the details of your problem? (Use $...$ for math symbols, e.g., $E = mc^2$)"></textarea>
+            
+            <div class="math-preview-container">
+                <div class="math-preview-label"><i class="fa-solid fa-eye"></i> Math Preview</div>
+                <div class="math-preview-content"></div>
+            </div>
+        </div>
+        <div class="mt-20">
+            <button type="submit" class="btn btn-primary">Post your question</button>
+            <button type="button" class="btn btn-secondary ml-10" onclick="showTab('feed')">Cancel</button>
+        </div>
+    </form>
+</div>
+
+<!-- NOTIFICATIONS TAB -->
+<div id="notifications" class="tab-content">
+    {% for note in notifications %}
+    <div class="question-summary {% if not note.is_read %}unread{% endif %}">
+        <div class="summary-content">
+            <p class="notification-message">{{ note.message }}</p>
+            <div class="summary-footer">
+                <span class="f-12 color-light">{{ note.created_at|date:"d M, Y" }} at {{ note.created_at|date:"h:i A" }}</span>
+                <a href="{{ note.link }}" class="btn btn-secondary btn-sm">View details</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="empty-msg">You're all caught up! No notifications.</p>
+    {% endfor %}
+</div>
+
+<!-- MY QUESTIONS TAB -->
+<div id="my-questions" class="tab-content">
+    <div class="feed-container">
+        {% for q in my_questions %}
+        <div class="professional-card-v4">
+            <div class="card-v4-content">
+                <a href="{% url 'question_detail' q.id %}" class="question-title-v4">{{ q.content }}</a>
+            </div>
+
+            <div class="card-v4-footer">
+                <div class="stats-row-v4">
+                    <span><i class="fa-regular fa-eye"></i> {{ q.views|default:"0" }} views</span>
+                    {% if q.answers.count > 0 %}
+                    <span><i class="fa-regular fa-comment"></i> {{ q.answers.count }} answers</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="empty-msg">You haven't asked any questions yet.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- PROFILE TAB -->
+<div id="profile" class="tab-content">
+    <div class="profile-header-v2">
+        <div class="profile-cover-placeholder"></div>
+        <div class="profile-header-content">
+            <div class="profile-photo-wrapper">
+                {% if not is_faculty and student and student.profile_photo %}
+                <img src="{{ student.profile_photo.url }}" alt="Profile" class="profile-photo-large">
+                {% else %}
+                <div class="profile-photo-placeholder"><i class="fa-solid {% if is_faculty %}fa-user-tie{% else %}fa-user-graduate{% endif %}"></i></div>
+                {% endif %}
+            </div>
+            <div class="profile-basics">
+                <h2>{{ user.get_full_name }}</h2>
+                <p class="role-badge">Student</p>
+            </div>
+            <div class="profile-actions-v2">
+                <a href="{% url 'edit_profile' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-pen"></i> Edit
+                    Profile</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-body-grid">
+        <div class="profile-details-card">
+            <h3 class="section-subtitle">Academic Details</h3>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <label>Email</label>
+                    <div class="value">{{ user.email }}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Semester</label>
+                    <div class="value">{{ student.semester|default:"-" }}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Batch</label>
+                    <div class="value">{{ student.batch|default:"-" }}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Department</label>
+                    <div class="value">{{ student.department|default:"-" }}</div>
+                </div>
+            </div>
+
+            <h3 class="section-subtitle mt-20">Interested Domains</h3>
+            <div class="tag-container flex-wrap">
+                {% for domain in student.domain_list %}
+                <span class="tag active">{{ domain }}</span>
+                {% empty %}
+                <span class="color-light">No domains listed.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="profile-activity-card">
+            <h3 class="section-subtitle">My Activity</h3>
+            <div class="activity-stats">
+                <div class="activity-stat-box pointer active-stat" id="stat-questions"
+                    onclick="filterActivity('questions', this)">
+                    <div class="stat-value">{{ questions_count }}</div>
+                    <div class="stat-label">Questions</div>
+                </div>
+                <div class="activity-stat-box pointer" id="stat-answers" onclick="filterActivity('answers', this)">
+                    <div class="stat-value">{{ answers_count }}</div>
+                    <div class="stat-label">Answers</div>
+                </div>
+            </div>
+
+            <div id="activity-list-container" class="mt-20">
+                <div id="questions-list" class="activity-list-section active">
+                    <h4 class="mb-10 f-14">My Questions</h4>
+                    {% for q in my_questions|slice:":5" %}
+                    <div class="mini-activity-item">
+                        <a href="{% url 'question_detail' q.id %}">{{ q.content|truncatechars:60 }}</a>
+                        <span class="f-11 color-light">{{ q.created_at|date:"M d" }}</span>
+                    </div>
+                    {% empty %}
+                    <p class="f-12 color-light">No questions yet.</p>
+                    {% endfor %}
+                </div>
+                <div id="answers-list" class="activity-list-section">
+                    <h4 class="mb-10 f-14">My Answers</h4>
+                    {% for a in answers|slice:":5" %}
+                    <div class="mini-activity-item">
+                        <a href="{% url 'question_detail' a.question.id %}#answer-{{ a.id }}">{{ a.content|truncatechars:60 }}</a>
+                        <span class="f-11 color-light">{{ a.question.created_at|date:"M d" }}</span>
+                    </div>
+                    {% empty %}
+                    <p class="f-12 color-light">No answers yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SEARCH TAB -->
+<div id="search" class="tab-content">
+    <div class="search-tab-container">
+        <div class="dashboard-search-box mb-30">
+            <h3 class="mb-15">Search Peer Skill</h3>
+            <form action="{% url 'student_dashboard' %}" method="GET" class="inner-search-form">
+                <input type="hidden" name="tab" value="search">
+                <div class="search-input-wrapper-v2">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" name="q" placeholder="Search for questions..." value="{{ query|default:'' }}">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <button type="button" class="btn btn-secondary ml-10" onclick="window.location.href='?tab=feed'">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        {% if query %}
+        <div class="search-results-section">
+            <div class="results-header mb-20">
+                <h3>Showing results for "<strong>{{ query }}</strong>"</h3>
+                <span class="color-light f-13">{{ feed_questions|length }} results found</span>
+            </div>
+            
+            <div class="feed-container">
+                {% for q in feed_questions %}
+                <div class="professional-card-v4">
+                    <div class="card-v4-header">
+                        <div class="user-avatar-small">
+                            {% if q.user.studentprofile.profile_photo %}
+                            <img src="{{ q.user.studentprofile.profile_photo.url }}" class="avatar-xs">
+                            {% else %}
+                            <i class="fa-solid fa-user-circle"></i>
+                            {% endif %}
+                        </div>
+                        <div class="user-meta-v4">
+                            <span class="user-name-v4">{{ q.user.get_full_name }}</span>
+                            <span class="user-time-v4">asked {{ q.created_at|date:"d M, Y" }} at {{ q.created_at|date:"h:i A" }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-v4-content">
+                        <a href="{% url 'question_detail' q.id %}" class="question-title-v4">{{ q.content }}</a>
+                    </div>
+
+                    <div class="card-v4-footer">
+                        <div class="tag-row-v4">
+                            {% for tag in q.tag_list %}
+                                <span class="tag">{{ tag }}</span>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="stats-row-v4">
+                            <span><i class="fa-regular fa-eye"></i> {{ q.views|default:"0" }} views</span>
+                            <span><i class="fa-regular fa-comment"></i> {{ q.answers.count|default:"0" }} answers</span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="empty-msg">No questions found matching your criteria.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="search-placeholder text-center p-40">
+            <i class="fa-solid fa-search color-powder f-48 mb-20"></i>
+            <h3>Find what you need</h3>
+            <p class="color-light">Search through thousands of questions from your peers and faculty.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function showTab(tabId, el) {
+        // Reset all tabs
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        // Activate requested
+        document.getElementById(tabId).classList.add('active');
+
+        // Sync Sidebar
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const sidebarLink = document.getElementById('nav-' + tabId);
+        if (sidebarLink) sidebarLink.classList.add('active');
+
+        // Change title
+        const titles = {
+            'feed': 'Top Questions',
+            'notifications': 'Your Notifications',
+            'my-questions': 'Questions for you',
+            'profile': 'Account Overview',
+            'ask': 'Ask a public question',
+            'search': 'Search Peer Skill'
+        };
+        document.getElementById('page-title').innerText = titles[tabId];
+    }
+
+    function filterActivity(type, el) {
+        document.querySelectorAll('.activity-list-section').forEach(s => s.classList.remove('active'));
+        document.getElementById(type + '-list').classList.add('active');
+
+        document.querySelectorAll('.activity-stat-box').forEach(b => b.classList.remove('active-stat'));
+        el.classList.add('active-stat');
+    }
+
+
+    // Automatically switch if ?tab= querystring exists
+    const urlParams = new URLSearchParams(window.location.search);
+    const tabParam = urlParams.get('tab');
+    const hasSearch = urlParams.get('q');
+
+    if (tabParam) {
+        const tabEl = document.querySelector(`.tab[onclick*="${tabParam}"]`);
+        showTab(tabParam, tabEl);
+    } else if (hasSearch) {
+        // If searching, switch to search tab
+        showTab('search');
+        document.getElementById('ask-btn-container').style.display = 'block';
+    }
+</script>
+{% endblock %}

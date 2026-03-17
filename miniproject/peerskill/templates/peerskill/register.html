@@ -1,0 +1,161 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Sign Up - Peer Skill</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'peerskill/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+</head>
+
+<body class="auth-body">
+    <div class="auth-container" style="max-width: 480px;">
+        <div class="auth-logo">
+            <a href="{% url 'home' %}" style="color: inherit;">
+                <i class="fa-solid fa-cubes"></i> <span>Peer</span>Skill
+            </a>
+        </div>
+
+        <div class="auth-card">
+            <h1 class="auth-title">Create your account</h1>
+            <p class="auth-subtitle">Join the Peer Skill community today</p>
+
+            {% if messages %}
+            <div class="alerts">
+                {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags }}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'register' %}">
+                {% csrf_token %}
+
+                <div class="form-group" style="text-align: left;">
+                    <label>Join as</label>
+                    <select name="role" id="role" required onchange="toggleFields()">
+                        <option value="" disabled selected>Select your role</option>
+                        <option value="student">Student</option>
+                        <option value="faculty">Faculty</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>First Name</label>
+                        <input type="text" name="first_name" required>
+                    </div>
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Last Name</label>
+                        <input type="text" name="last_name" required>
+                    </div>
+                </div>
+
+                <div class="form-group" style="text-align: left;">
+                    <label>College Email</label>
+                    <input type="email" name="email" placeholder="example@vidyaacademy.ac.in" required>
+                    <p style="font-size: 11px; color: var(--text-light); margin-top: 4px;">Use @vidyaacademy.ac.in email
+                        only.</p>
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Password</label>
+                        <input type="password" name="password" required>
+                    </div>
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Confirm Password</label>
+                        <input type="password" name="confirm_password" required>
+                    </div>
+                </div>
+
+                <div id="student-fields" style="display: none; text-align: left;">
+
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Semester</label>
+                        <select name="semester">
+                            <option value="">Select Semester</option>
+                            <option>1</option>
+                            <option>2</option>
+                            <option>3</option>
+                            <option>4</option>
+                            <option>5</option>
+                            <option>6</option>
+                            <option>7</option>
+                            <option>8</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Batch</label>
+                        <input type="text" name="batch" placeholder="2023-2027" />
+                    </div>
+
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Department</label>
+                        <input type="text" name="department" placeholder="Computer Science" />
+                    </div>
+
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Interested Domains</label>
+                        <select id="student-domains" name="student_domains[]" multiple></select>
+                    </div>
+                </div>
+
+                <div id="faculty-fields" style="display: none; text-align: left;">
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>College ID</label>
+                        <input type="text" name="college_id" />
+                    </div>
+                    <div class="form-group" style="flex: 1; text-align: left;">
+                        <label>Specialized Areas</label>
+                        <select id="faculty-domains" name="faculty_domains[]" multiple></select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-btn">Create Account</button>
+            </form>
+
+            <div class="auth-switch">
+                Already have an account? <a href="{% url 'login' %}">Log in</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleFields() {
+            const role = document.getElementById("role").value;
+            document.getElementById("student-fields").style.display = role === "student" ? "block" : "none";
+            document.getElementById("faculty-fields").style.display = role === "faculty" ? "block" : "none";
+        }
+
+        const btechDomains = [
+            "Linear Algebra and Calculus", "Engineering Physics", "Engineering Chemistry", "Engineering Mechanics", "Engineering Graphics", "Basics of Civil Engineering", "Basics of Mechanical Engineering", "Basics of Electrical Engineering", "Basics of Electronics Engineering", "Vector Calculus, Differential Equations and Transforms", "Programming in C", "Design and Engineering", "Partial Differential Equations and Complex Analysis", "Discrete Mathematical Structures", "Data Structures", "Logic System Design", "Object Oriented Programming using Java", "Graph Theory", "Computer Organization and Architecture", "Operating Systems", "Database Management Systems", "Formal Languages and Automata Theory", "Computer Networks", "Microprocessors and Microcontrollers", "System Software", "Compiler Design", "Design and Analysis of Algorithms", "Computer Graphics", "Artificial Intelligence", "Distributed Computing", "Electrical Circuits", "Electromagnetic Field Theory", "Electronic Devices and Circuits", "Signals and Systems", "Electrical Machines", "Power Systems", "Linear Control Systems", "Power Electronics", "Power System Analysis", "Electric Drives", "Network Theory", "Analog Circuits", "Digital Electronics", "Electromagnetic Theory", "Analog Communication", "Digital Signal Processing", "Engineering Geology", "Mechanics of Solids", "Fluid Mechanics", "Structural Analysis", "Geotechnical Engineering", "Transportation Engineering", "Environmental Engineering", "Design of Concrete Structures", "Fluid Mechanics and Machinery", "Metallurgy and Material Science", "Engineering Thermodynamics", "Manufacturing Technology", "Probability, Statistics and Numerical Methods", "Heat Transfer", "Machine Design", "Industrial Engineering", "Machine Learning"
+        ];
+
+        function initMultiSelect(selectId) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            btechDomains.forEach(domain => {
+                const option = document.createElement("option");
+                option.value = domain;
+                option.textContent = domain;
+                select.appendChild(option);
+            });
+            new Choices(select, {
+                removeItemButton: true,
+                searchEnabled: true,
+                placeholderValue: "Select domains",
+                maxItemCount: 10
+            });
+        }
+        initMultiSelect("student-domains");
+        initMultiSelect("faculty-domains");
+    </script>
+</body>
+
+</html>

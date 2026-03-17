@@ -1,0 +1,479 @@
+{% extends 'peerskill/base.html' %}
+{% block main_full_width %}full-width-layout{% endblock %}
+{% block hide_right_sidebar %}d-none{% endblock %}
+{% block title %}{{ question.content|truncatechars:50 }} - Peer Skill{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <a href="javascript:history.back()" class="back-btn-v2">
+        <i class="fa-solid fa-arrow-left"></i> Back to Feed
+    </a>
+    {% if not is_faculty %}
+    <a href="#post-answer-section" class="btn btn-primary">Answer this Question</a>
+    {% endif %}
+</div>
+
+<div class="question-column-full">
+    <div class="professional-card-v2 no-border mb-20 p-0">
+        <div class="card-user-signature">
+            <div class="user-sig-photo">
+                {% if question.user.studentprofile.profile_photo %}
+                <img src="{{ question.user.studentprofile.profile_photo.url }}" class="avatar-md">
+                {% else %}
+                <i class="fa-solid fa-user-circle"></i>
+                {% endif %}
+            </div>
+            <div class="user-sig-details">
+                <div class="user-sig-name">{{ question.user.get_full_name }}</div>
+                <div class="user-sig-time">asked {{ question.created_at|date:"d M, Y" }} at {{ question.created_at|date:"h:i A" }}</div>
+            </div>
+        </div>
+
+        <div class="summary-content-v2">
+            <h2 class="f-24 mb-20 line-h-1-4">{{ question.content }}</h2>
+
+            <div class="inline-stats-row mb-20">
+                <div class="tag-list-inline">
+                    {% for tag in question.tag_list %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+
+                <span class="view-stat ml-15"><i class="fa-regular fa-eye"></i> {{ question.views }} views</span>
+                <span class="answer-stat ml-15"><i class="fa-regular fa-comment"></i> {{ question.answers.count }} answers</span>
+            </div>
+
+            {% if question.user == request.user %}
+            <div class="mt-10 post-link-group">
+                <a href="{% url 'edit_question' question.id %}" class="edit-link f-13"><i class="fa-solid fa-pen"></i> Edit</a>
+                <a href="{% url 'delete_question' question.id %}" class="delete-link ml-15 f-13" onclick="return confirm('Are you sure you want to delete this question? This will remove all associated answers.')"><i class="fa-solid fa-trash"></i> Delete</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if best_answers %}
+    <div class="priority-section-wrapper mb-30">
+        <div class="priority-header mb-15">
+            <i class="fa-solid fa-crown color-orange"></i> 
+            <span class="f-16 fw-700 ml-5">Top Priority & Verified Answers</span>
+        </div>
+        {% for answer in best_answers %}
+            {% include "peerskill/answer_card.html" with answer=answer is_best=True %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+
+    <div class="remaining-answers-section">
+        {% if remaining_answers %}
+            {% if total_answers > 0 and not best_answers %}
+            <div class="alert alert-warning mb-20">
+                <i class="fa-solid fa-triangle-exclamation"></i> There are no verified answers for this question yet.
+            </div>
+            {% endif %}
+            {% for answer in remaining_answers %}
+                {% include "peerskill/answer_card.html" with answer=answer is_best=False %}
+            {% endfor %}
+        {% else %}
+            {% if not best_answers %}
+            <div class="empty-answers-v3 text-center">
+                <i class="fa-solid fa-comments-slash f-40 color-light mb-15"></i>
+                <h3>No answers yet</h3>
+                <p class="color-light mb-20">Know someone who can answer? Share a link to this question.</p>
+                <div class="share-actions-v3">
+                    <button class="btn btn-secondary btn-sm" onclick="shareQuestion()">
+                        <i class="fa-solid fa-share-nodes"></i> Share Question
+                    </button>
+                    <span id="share-copied-toast" class="ml-10 f-11 color-green d-none">Link Copied!</span>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="answer-form-container" id="post-answer-section">
+        {% if is_faculty %}
+        <div class="alert">
+            <i class="fa-solid fa-circle-info color-orange"></i> Faculty members can only verify existing answers.
+        </div>
+        {% elif question.user == request.user %}
+        <div class="alert alert-info-v2 text-center p-20">
+            <i class="fa-solid fa-user-shield color-blue"></i> You cannot answer your own question.
+        </div>
+        {% else %}
+        <div class="answer-form-container-v4">
+            <div class="answer-header-v3">
+                <h2>Your Answer</h2>
+            </div>
+
+            <form method="POST" action="{% url 'post_answers' question.id %}" enctype="multipart/form-data"
+                id="multimedia-answer-form" onsubmit="syncYoutubeLink()">
+                {% csrf_token %}
+
+                <div class="answer-textarea-wrapper">
+                    <div class="math-keyboard-container mb-10">
+                        <div class="math-keyboard-header">
+                            <span class="math-keyboard-title"><i class="fa-solid fa-keyboard mr-5"></i> Math Keyboard</span>
+                            <div class="math-tabs-nav">
+                                <button type="button" class="math-tab-btn active" onclick="switchMathTab(this, 'basic-math-q')">Basic</button>
+                                <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'advanced-math-q')">Advanced</button>
+                                <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'greek-math-q')">Greek</button>
+                                <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'logic-math-q')">Logic</button>
+                            </div>
+                        </div>
+                        <div class="math-keyboard-body">
+                            <!-- Basic Math -->
+                            <div class="math-symbol-group active" id="basic-math-q">
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\frac{a}{b}$')"><span class="symbol-preview">$\frac{a}{b}$</span><span class="symbol-label">Frac</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\sqrt{x}$')"><span class="symbol-preview">$\sqrt{x}$</span><span class="symbol-label">Root</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$x^2$')"><span class="symbol-preview">$x^2$</span><span class="symbol-label">Pow</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$x_i$')"><span class="symbol-preview">$x_i$</span><span class="symbol-label">Sub</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$±$')"><span class="symbol-preview">$±$</span><span class="symbol-label">PlusMinus</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$×$')"><span class="symbol-preview">$×$</span><span class="symbol-label">Times</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$÷$')"><span class="symbol-preview">$÷$</span><span class="symbol-label">Div</span></button>
+                            </div>
+                            <!-- Advanced Math -->
+                            <div class="math-symbol-group" id="advanced-math-q">
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∫$')"><span class="symbol-preview">$∫$</span><span class="symbol-label">Int</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∑$')"><span class="symbol-preview">$∑$</span><span class="symbol-label">Sum</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\lim_{x → ∞}$')"><span class="symbol-preview">$\lim$</span><span class="symbol-label">Lim</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∂$')"><span class="symbol-preview">$∂$</span><span class="symbol-label">Part</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∞$')"><span class="symbol-preview">$∞$</span><span class="symbol-label">Inf</span></button>
+                            </div>
+                            <!-- Greek Letters -->
+                            <div class="math-symbol-group" id="greek-math-q">
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$α$')"><span class="symbol-preview">$α$</span><span class="symbol-label">Alpha</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$β$')"><span class="symbol-preview">$β$</span><span class="symbol-label">Beta</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$γ$')"><span class="symbol-preview">$γ$</span><span class="symbol-label">Gamma</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$θ$')"><span class="symbol-preview">$θ$</span><span class="symbol-label">Theta</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$π$')"><span class="symbol-preview">$π$</span><span class="symbol-label">Pi</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$σ$')"><span class="symbol-preview">$σ$</span><span class="symbol-label">Sigma</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$ω$')"><span class="symbol-preview">$ω$</span><span class="symbol-label">Omega</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$λ$')"><span class="symbol-preview">$λ$</span><span class="symbol-label">Lambda</span></button>
+                            </div>
+                            <!-- Logic & Sets -->
+                            <div class="math-symbol-group" id="logic-math-q">
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$≠$')"><span class="symbol-preview">$≠$</span><span class="symbol-label">NotEq</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∀$')"><span class="symbol-preview">$∀$</span><span class="symbol-label">ForAll</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∃$')"><span class="symbol-preview">$∃$</span><span class="symbol-label">Exists</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∈$')"><span class="symbol-preview">$∈$</span><span class="symbol-label">In</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$⊂$')"><span class="symbol-preview">$⊂$</span><span class="symbol-label">Subset</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∪$')"><span class="symbol-preview">$∪$</span><span class="symbol-label">Union</span></button>
+                                <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∩$')"><span class="symbol-preview">$∩$</span><span class="symbol-label">Cap</span></button>
+                            </div>
+                        </div>
+                    </div>
+                    <textarea name="content" rows="10" required
+                        placeholder="Write your detailed explanation here... (Use $...$ for math symbols, e.g., $x^2 + y^2 = z^2$)"></textarea>
+
+                    <div class="math-preview-container">
+                        <div class="math-preview-label"><i class="fa-solid fa-eye"></i> Math Preview</div>
+                        <div class="math-preview-content"></div>
+                    </div>
+
+                    <div class="textarea-footer-actions">
+                        <div class="footer-left-btns">
+                            <button type="button" class="btn-voice-mini" onclick="toggleMediaPicker()"
+                                title="Add Media">
+                                <i class="fa-solid fa-circle-plus"></i>
+                            </button>
+                            <button type="button" id="start-recording" class="btn-voice-mini" title="Record Voice">
+                                <i class="fa-solid fa-microphone"></i>
+                            </button>
+                            <button type="button" id="stop-recording" class="btn-voice-mini recording-active d-none"
+                                title="Stop">
+                                <i class="fa-solid fa-stop-circle"></i>
+                            </button>
+                            <span id="recording-status" class="ml-10 f-11 color-light"></span>
+                        </div>
+                        <div class="footer-right-btns">
+                            <div id="selected-media-labels" class="f-11 color-light d-inline-block mr-15"></div>
+                            <button type="submit" class="btn btn-primary btn-sm btn-post-answer">
+                                Post Your Answer <i class="fa-solid fa-paper-plane ml-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="voice-preview-box" class="voice-recorder-integrated mt-15 d-none">
+                    <audio id="audio-preview" controls></audio>
+                    <button type="button" class="btn-delete-voice" onclick="deleteRecording()" title="Delete Recording">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    <input type="file" name="voice_message" id="voice-blob-input" class="d-none">
+                </div>
+
+                <div id="media-picker-compact" class="media-picker-compact mt-15 d-none">
+                    <label class="compact-input-item">
+                        <i class="fa-solid fa-image color-blue"></i> Image
+                        <input type="file" name="image" accept="image/*" onchange="updateMediaStatus('Image')">
+                    </label>
+                    <label class="compact-input-item">
+                        <i class="fa-solid fa-video color-orange"></i> Video
+                        <input type="file" name="video" accept="video/*" onchange="updateMediaStatus('Video')">
+                    </label>
+                    <label class="compact-input-item" onclick="showYoutubeInput()">
+                        <i class="fa-brands fa-youtube color-red"></i> Link
+                    </label>
+                    <label class="compact-input-item">
+                        <i class="fa-solid fa-file-lines color-green"></i> File
+                        <input type="file" name="file" onchange="updateMediaStatus('File')">
+                    </label>
+                    <input type="hidden" name="youtube_link" id="youtube_link_hidden">
+                </div>
+
+                <div id="youtube-input-well" class="mt-15 d-none">
+                    <div class="url-input-popup">
+                        <input type="url" id="yt_url_field" placeholder="Paste YouTube link here..." class="f-13">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="setYoutubeLink()">Add</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+    // --- Rating Logic ---
+    document.querySelectorAll('.stars-row i').forEach(star => {
+        star.addEventListener('mouseover', function () {
+            let val = parseInt(this.getAttribute('data-value'));
+            highlightStars(this.parentElement, val);
+        });
+
+        star.addEventListener('mouseout', function () {
+            let row = this.parentElement;
+            let currentVal = parseInt(row.getAttribute('data-current-val') || 0);
+            highlightStars(row, currentVal);
+        });
+
+        star.addEventListener('click', function () {
+            let val = parseInt(this.getAttribute('data-value'));
+            let row = this.parentElement;
+            row.setAttribute('data-temp-val', val);
+            highlightStars(row, val);
+
+            const sendBtn = row.closest('.rating-box-v3').querySelector('.btn-submit-rating');
+            if (sendBtn) sendBtn.classList.remove('d-none');
+        });
+    });
+
+    document.querySelectorAll('.btn-submit-rating').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const box = this.closest('.rating-box-v3');
+            const row = box.querySelector('.stars-row');
+            const answerId = box.getAttribute('data-answer-id');
+            const score = row.getAttribute('data-temp-val');
+
+            if (score) {
+                fetch(`/answer/${answerId}/rate/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ score: score })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            row.setAttribute('data-current-val', score);
+                            this.classList.add('d-none');
+                            location.reload(); // Refresh to see new average
+                        }
+                    });
+            }
+        });
+    });
+
+    function highlightStars(row, val) {
+        row.querySelectorAll('i').forEach(s => {
+            let sVal = parseInt(s.getAttribute('data-value'));
+            if (sVal <= val) {
+                s.classList.replace('fa-regular', 'fa-solid');
+                s.classList.add('active');
+            } else {
+                s.classList.replace('fa-solid', 'fa-regular');
+                s.classList.remove('active');
+            }
+        });
+    }
+
+    // --- Voice Recorder Logic ---
+    let mediaRecorder;
+    let audioChunks = [];
+    const startBtn = document.getElementById('start-recording');
+    const stopBtn = document.getElementById('stop-recording');
+    const status = document.getElementById('recording-status');
+    const preview = document.getElementById('audio-preview');
+    const fileInput = document.getElementById('voice-blob-input');
+
+    if (startBtn) {
+        startBtn.onclick = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (event) => audioChunks.push(event.data);
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/mpeg' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    preview.src = audioUrl;
+                    document.getElementById('voice-preview-box').classList.remove('d-none');
+
+                    const file = new File([audioBlob], "voice_explanation.mp3", { type: "audio/mpeg", lastModified: new Date().getTime() });
+                    const container = new DataTransfer();
+                    container.items.add(file);
+                    fileInput.files = container.files;
+
+                    audioChunks = [];
+                    status.innerText = "";
+                };
+
+                mediaRecorder.start();
+                startBtn.classList.add('d-none');
+                stopBtn.classList.remove('d-none');
+                status.innerText = "Recording...";
+            } catch (err) {
+                alert("Microphone access denied or not available.");
+            }
+        };
+
+        stopBtn.onclick = () => {
+            mediaRecorder.stop();
+            stopBtn.classList.add('d-none');
+            startBtn.classList.remove('d-none');
+        };
+    }
+
+    function deleteRecording() {
+        if (confirm("Delete this voice recording?")) {
+            fileInput.value = "";
+            document.getElementById('voice-preview-box').classList.add('d-none');
+            preview.src = "";
+            status.innerText = "";
+        }
+    }
+
+    function setYoutubeLink() {
+        const url = document.getElementById('yt_url_field').value.trim();
+        if (url) {
+            document.getElementById('youtube_link_hidden').value = url;
+            updateMediaStatus('YouTube Link Ready');
+            document.getElementById('youtube-input-well').classList.add('d-none');
+        }
+    }
+
+    function syncYoutubeLink() {
+        // Automatically grab link if user typed it but didn't click "Add"
+        const visibleInput = document.getElementById('yt_url_field').value.trim();
+        const hiddenInput = document.getElementById('youtube_link_hidden');
+        if (visibleInput && !hiddenInput.value) {
+            hiddenInput.value = visibleInput;
+        }
+    }
+
+    function showYoutubeInput() {
+        document.getElementById('youtube-input-well').classList.toggle('d-none');
+    }
+
+    function toggleMediaPicker() {
+        document.getElementById('media-picker-compact').classList.toggle('d-none');
+    }
+
+    function updateMediaStatus(type) {
+        const label = document.getElementById('selected-media-labels');
+        label.innerHTML += `<span class="tag-v2"><i class="fa-solid fa-check"></i> ${type}</span> `;
+    }
+
+    async function shareQuestion() {
+        const shareData = {
+            title: 'Peer Skill Question',
+            text: 'I found this question on Peer Skill!',
+            url: window.location.href
+        };
+        if (navigator.share) {
+            try { await navigator.share(shareData); } catch (err) { copyToClipboard(); }
+        } else { copyToClipboard(); }
+    }
+
+    function copyToClipboard() {
+        const dummy = document.createElement('input');
+        document.body.appendChild(dummy);
+        dummy.value = window.location.href;
+        dummy.select();
+        document.execCommand('copy');
+        document.body.removeChild(dummy);
+        document.getElementById('share-copied-toast').classList.remove('d-none');
+        setTimeout(() => document.getElementById('share-copied-toast').classList.add('d-none'), 2000);
+    }
+
+    // --- Answer Section Optimization Logic ---
+    function toggleReadMore(ansId) {
+        const content = document.getElementById(`answer-content-${ansId}`);
+        const wrap = document.getElementById(`read-more-wrap-${ansId}`);
+        const btnText = wrap.querySelector('.btn-text');
+        const icon = wrap.querySelector('i');
+
+        if (content.style.maxHeight === 'none') {
+            content.style.maxHeight = '400px';
+            content.classList.add('is-truncated');
+            btnText.innerText = 'Read more';
+            icon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+        } else {
+            content.style.maxHeight = 'none';
+            content.classList.remove('is-truncated');
+            btnText.innerText = 'Show less';
+            icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+        }
+    }
+
+    function toggleDownvote(ansId, btn) {
+        fetch(`/answer/${ansId}/downvote/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.count !== undefined) {
+                const countSpan = btn.querySelector('.down-count');
+                countSpan.innerText = data.count;
+                if(data.downvoted) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+                // Optional: Reload page to reflect priority changes if downvoted (since it affects sorting)
+                if (data.downvoted) {
+                    window.location.reload(); 
+                }
+            }
+        });
+    }
+
+    function toggleComments(ansId, btn) {
+        const container = document.getElementById(`comments-section-${ansId}`);
+        const hiddenComments = container.querySelectorAll('.hidden-comment');
+        
+        hiddenComments.forEach(c => {
+            c.classList.remove('hidden-comment');
+            c.classList.add('visible-comment');
+        });
+        
+        btn.classList.add('d-none');
+    }
+
+    // Initialize Read More buttons
+    document.addEventListener('DOMContentLoaded', () => {
+        const THRESHOLD = 400;
+        document.querySelectorAll('.post-text-content').forEach(el => {
+            if (el.scrollHeight > THRESHOLD) {
+                el.classList.add('is-truncated');
+                const ansId = el.id.split('-').pop();
+                const wrap = document.getElementById(`read-more-wrap-${ansId}`);
+                if (wrap) wrap.classList.remove('d-none');
+            }
+        });
+    });
+</script>
+{% endblock %}

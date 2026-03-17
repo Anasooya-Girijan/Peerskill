@@ -1,0 +1,179 @@
+<div class="answer-card {% if is_best %}best-answer-highlight{% endif %}" id="answer-{{ answer.id }}">
+    <div class="post-layout">
+        <div class="votecell">
+            {% if answer.faculty_verified %}
+            <div class="accepted-check mt-15 verified-badge-green" title="Faculty Verified">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            {% endif %}
+
+            {% if not answer.faculty_verified %}
+            <div class="vote-controls-v2 mt-20">
+                <button class="btn-vote btn-downvote {% if answer.is_downvoted_by_me %}active{% endif %}"
+                        onclick="toggleDownvote({{ answer.id }}, this)"
+                        title="This answer is incorrect or not helpful">
+                    <i class="fa-solid fa-thumbs-down"></i>
+                    <span class="down-count ml-5">{{ answer.down_count }}</span>
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="postcell">
+            {% if answer.faculty_verified %}
+            <div class="best-answer-label"><i class="fa-solid fa-medal"></i> Verified Best Answer</div>
+            {% elif is_best %}
+            <div class="best-answer-label"><i class="fa-solid fa-star color-orange"></i> Top Rated</div>
+            {% endif %}
+
+            <div class="post-text">
+                <div class="post-text-content" id="answer-content-{{ answer.id }}">
+                    {{ answer.content|linebreaks }}
+                </div>
+                <div class="read-more-wrapper d-none" id="read-more-wrap-{{ answer.id }}">
+                    <button class="btn-read-more" onclick="toggleReadMore({{ answer.id }})">
+                        <span class="btn-text">Read more</span> <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+
+                <div class="answer-media-shelf mt-20">
+                    {% if answer.image %}
+                    <div class="media-item-pro">
+                        <img src="{{ answer.image.url }}" alt="Attached image" class="img-fluid rounded">
+                    </div>
+                    {% endif %}
+
+                    {% if answer.video %}
+                    <div class="media-item-pro">
+                        <div class="video-wrapper-pro">
+                            <video controls preload="metadata" playsinline class="w-100 rounded">
+                                <source src="{{ answer.video.url }}">
+                                Your browser does not support the video tag.
+                            </video>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if answer.youtube_link %}
+                    <a href="{{ answer.youtube_link }}" target="_blank" class="link-card-pro">
+                        <div class="link-icon-v2 red-bg"><i class="fa-brands fa-youtube"></i></div>
+                        <div class="link-details-v2">
+                            <span class="link-tag-v2">YouTube Resource</span>
+                            <span class="link-title-v2">Watch Video Tutorial</span>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square ml-auto mr-10 opacity-50"></i>
+                    </a>
+                    {% endif %}
+
+                    {% if answer.voice_message %}
+                    <div class="voice-card-pro">
+                        <div class="voice-header-v2">
+                            <i class="fa-solid fa-microphone-lines"></i>
+                            <span>Voice Explanation</span>
+                        </div>
+                        <audio controls class="w-100">
+                            <source src="{{ answer.voice_message.url }}" type="audio/mpeg">
+                        </audio>
+                    </div>
+                    {% endif %}
+
+                    {% if answer.file %}
+                    <a href="{{ answer.file.url }}" class="file-chip-pro" target="_blank">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <div class="file-chip-details">
+                            <span class="file-chip-name">{{ answer.file.name|slice:"-15:" }}</span>
+                            <span class="file-chip-action">Download Attachment</span>
+                        </div>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="post-actions-row">
+                <div class="post-link-group">
+                    {% if is_faculty %}
+                    <form action="{% url 'verify_answer' answer.id %}" method="post" class="display-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="verify-link">
+                            {% if answer.faculty_verified %}Unverify{% else %}Verify{% endif %}
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if answer.user != request.user %}
+                    <div class="rating-box-v3" data-answer-id="{{ answer.id }}">
+                        <div class="stars-row" data-current-val="{{ answer.user_rating.score|default:0 }}">
+                            <i class="fa-star {% if answer.user_rating.score >= 1 %}fa-solid active{% else %}fa-regular{% endif %}"
+                                data-value="1"></i>
+                            <i class="fa-star {% if answer.user_rating.score >= 2 %}fa-solid active{% else %}fa-regular{% endif %}"
+                                data-value="2"></i>
+                            <i class="fa-star {% if answer.user_rating.score >= 3 %}fa-solid active{% else %}fa-regular{% endif %}"
+                                data-value="3"></i>
+                            <i class="fa-star {% if answer.user_rating.score >= 4 %}fa-solid active{% else %}fa-regular{% endif %}"
+                                data-value="4"></i>
+                            <i class="fa-star {% if answer.user_rating.score >= 5 %}fa-solid active{% else %}fa-regular{% endif %}"
+                                data-value="5"></i>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-submit-rating d-none">Send</button>
+                    </div>
+                    {% endif %}
+
+                    <div class="answer-rating-display ml-15">
+                        <span class="f-13 fw-600 color-orange">
+                            <i class="fa-solid fa-star"></i> {{ answer.avg_r|floatformat:1 }}
+                        </span>
+                        <span class="f-11 color-light ml-5">({{ answer.ratings.count }} ratings)</span>
+                    </div>
+
+                    {% if answer.user == request.user and not answer.faculty_verified %}
+                    <a href="{% url 'edit_answer' answer.id %}" class="edit-link ml-20">Edit</a>
+                    <a href="{% url 'delete_answer' answer.id %}" class="delete-link"
+                        onclick="return confirm('Are you sure you want to delete this answer?')">Delete</a>
+                    {% endif %}
+                </div>
+
+                <div class="post-signature-v2">
+                    <div class="sig-header">answered {{ answer.created_at|date:"d M, Y" }}</div>
+                    <div class="sig-user-row">
+                        <div class="sig-avatar">
+                            {% if answer.user.studentprofile.profile_photo %}
+                            <img src="{{ answer.user.studentprofile.profile_photo.url }}">
+                            {% else %}
+                            <i class="fa-solid fa-user-circle"></i>
+                            {% endif %}
+                        </div>
+                        <div class="sig-user-meta">
+                            <div class="sig-user-name">{{ answer.user.get_full_name }}</div>
+                            <div class="sig-user-time">at {{ answer.created_at|date:"h:i A" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="comments-section" id="comments-section-{{ answer.id }}">
+                {% for comment in answer.comments.all %}
+                <div class="comment {% if forloop.counter > 3 %}hidden-comment{% endif %}">
+                    <div class="comment-text">
+                        {{ comment.content }} – <a href="#" class="comment-user">{{ comment.user.get_full_name }}</a>
+                        <span class="comment-date">{{ comment.created_at|date:"d M, Y 'at' h:i A" }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+
+                {% if answer.comments.count > 3 %}
+                <button class="show-more-comments-btn" onclick="toggleComments({{ answer.id }}, this)">
+                    Show {{ answer.comments.count|add:"-3" }} more comments...
+                </button>
+                {% endif %}
+
+                <form action="{% url 'add_comment' answer.id %}" method="POST" class="add-comment-form-v2">
+                    {% csrf_token %}
+                    <div class="comment-input-group">
+                        <input type="text" name="content" required placeholder="Add a comment...">
+                        <button type="submit" class="comment-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

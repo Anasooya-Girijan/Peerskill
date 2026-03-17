@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Log In - Peer Skill</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'peerskill/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="auth-body">
+    <div class="auth-container">
+        <div class="auth-logo">
+            <a href="{% url 'home' %}" style="color: inherit;">
+                <i class="fa-solid fa-cubes"></i> <span>Peer</span>Skill
+            </a>
+        </div>
+
+        <div class="auth-card">
+            <h1 class="auth-title">Log in to Peer Skill</h1>
+            <p class="auth-subtitle">Welcome back to the community</p>
+
+            {% if messages %}
+            <div class="alerts">
+                {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags }}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                <div class="form-group text-center" style="text-align: left !important;">
+                    <label>Email</label>
+                    <input type="email" name="email" placeholder="example@vidyaacademy.ac.in" required>
+                </div>
+
+                <div class="form-group text-center" style="text-align: left !important;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label>Password</label>
+                        <a href="#" style="font-size: 12px; font-weight: normal;">Forgot password?</a>
+                    </div>
+                    <input type="password" name="password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-btn">Log in</button>
+            </form>
+
+            <div class="auth-switch">
+                Don't have an account? <a href="{% url 'register' %}">Sign up</a>
+            </div>
+        </div>
+
+        <div class="text-center" style="margin-top: 40px; font-size: 13px; color: var(--text-light);">
+            Are you a Faculty? <a href="{% url 'register' %}">Register here</a>
+        </div>
+    </div>
+</body>
+
+</html>

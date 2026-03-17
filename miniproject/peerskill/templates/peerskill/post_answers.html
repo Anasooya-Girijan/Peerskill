@@ -1,0 +1,179 @@
+{% extends 'peerskill/base.html' %}
+{% block title %}Post Answer - Peer Skill{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <a href="javascript:history.back()" class="back-btn-v2">
+        <i class="fa-solid fa-arrow-left"></i> Back to Question
+    </a>
+    <h1>Submit Your Answer</h1>
+</div>
+
+<div class="question-summary professional-card-v2 mb-20">
+    <div class="card-header-new">
+        <div class="card-user-signature">
+            <div class="user-sig-photo border-none">
+                <i class="fa-solid fa-user-circle f-32"></i>
+            </div>
+            <div class="user-sig-details">
+                <div class="user-sig-name">{{ question.user.get_full_name }}</div>
+                <div class="user-sig-time">asked {{ question.created_at|date:"M d, Y" }} at {{ question.created_at|date:"P" }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="summary-content-v2">
+        <h3 class="f-19 font-500 line-h-1-4">{{ question.content }}</h3>
+    </div>
+</div>
+
+<div class="answer-form-container">
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Your Answer</label>
+            <div class="math-keyboard-container mb-10">
+                <div class="math-keyboard-header">
+                    <span class="math-keyboard-title"><i class="fa-solid fa-keyboard mr-5"></i> Math Keyboard</span>
+                    <div class="math-tabs-nav">
+                        <button type="button" class="math-tab-btn active" onclick="switchMathTab(this, 'basic-math-pa')">Basic</button>
+                        <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'advanced-math-pa')">Advanced</button>
+                        <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'greek-math-pa')">Greek</button>
+                        <button type="button" class="math-tab-btn" onclick="switchMathTab(this, 'logic-math-pa')">Logic</button>
+                    </div>
+                </div>
+                <div class="math-keyboard-body">
+                    <!-- Basic Math -->
+                    <div class="math-symbol-group active" id="basic-math-pa">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\frac{a}{b}$')"><span class="symbol-preview">$\frac{a}{b}$</span><span class="symbol-label">Frac</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\sqrt{x}$')"><span class="symbol-preview">$\sqrt{x}$</span><span class="symbol-label">Root</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$x^2$')"><span class="symbol-preview">$x^2$</span><span class="symbol-label">Pow</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$x_i$')"><span class="symbol-preview">$x_i$</span><span class="symbol-label">Sub</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$±$')"><span class="symbol-preview">$±$</span><span class="symbol-label">PlusMinus</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$×$')"><span class="symbol-preview">$×$</span><span class="symbol-label">Times</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$÷$')"><span class="symbol-preview">$÷$</span><span class="symbol-label">Div</span></button>
+                    </div>
+                    <!-- Advanced Math -->
+                    <div class="math-symbol-group" id="advanced-math-pa">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∫$')"><span class="symbol-preview">$∫$</span><span class="symbol-label">Int</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∑$')"><span class="symbol-preview">$∑$</span><span class="symbol-label">Sum</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$\\lim_{x → ∞}$')"><span class="symbol-preview">$\lim$</span><span class="symbol-label">Lim</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∂$')"><span class="symbol-preview">$∂$</span><span class="symbol-label">Part</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∞$')"><span class="symbol-preview">$∞$</span><span class="symbol-label">Inf</span></button>
+                    </div>
+                    <!-- Greek Letters -->
+                    <div class="math-symbol-group" id="greek-math-pa">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$α$')"><span class="symbol-preview">$α$</span><span class="symbol-label">Alpha</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$β$')"><span class="symbol-preview">$β$</span><span class="symbol-label">Beta</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$γ$')"><span class="symbol-preview">$γ$</span><span class="symbol-label">Gamma</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$θ$')"><span class="symbol-preview">$θ$</span><span class="symbol-label">Theta</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$π$')"><span class="symbol-preview">$π$</span><span class="symbol-label">Pi</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$σ$')"><span class="symbol-preview">$σ$</span><span class="symbol-label">Sigma</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$ω$')"><span class="symbol-preview">$ω$</span><span class="symbol-label">Omega</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$λ$')"><span class="symbol-preview">$λ$</span><span class="symbol-label">Lambda</span></button>
+                    </div>
+                    <!-- Logic & Sets -->
+                    <div class="math-symbol-group" id="logic-math-pa">
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$≠$')"><span class="symbol-preview">$≠$</span><span class="symbol-label">NotEq</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∀$')"><span class="symbol-preview">$∀$</span><span class="symbol-label">ForAll</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∃$')"><span class="symbol-preview">$∃$</span><span class="symbol-label">Exists</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∈$')"><span class="symbol-preview">$∈$</span><span class="symbol-label">In</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$⊂$')"><span class="symbol-preview">$⊂$</span><span class="symbol-label">Subset</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∪$')"><span class="symbol-preview">$∪$</span><span class="symbol-label">Union</span></button>
+                        <button type="button" class="math-btn-v2" onclick="insertMathSymbol('content', '$∩$')"><span class="symbol-preview">$∩$</span><span class="symbol-label">Cap</span></button>
+                    </div>
+                </div>
+            </div>
+            <textarea name="content" id="content" rows="8" required placeholder="Provide a detailed and helpful answer..."></textarea>
+            
+            <div class="math-preview-container">
+                <div class="math-preview-label"><i class="fa-solid fa-eye"></i> Math Preview</div>
+                <div class="math-preview-content"></div>
+            </div>
+        </div>
+        
+        <div class="attachment-well">
+            <div class="detail-item">
+                <label><i class="fa-regular fa-image"></i> Attach Image</label>
+                <input type="file" name="image" accept="image/*" class="f-13">
+            </div>
+            <div class="detail-item">
+                <label><i class="fa-solid fa-video color-orange"></i> Attach Video</label>
+                <input type="file" name="video" accept="video/*" class="f-13">
+            </div>
+            <div class="detail-item">
+                <label><i class="fa-brands fa-youtube color-red"></i> YouTube Link</label>
+                <input type="url" name="youtube_link" placeholder="Paste YouTube link here..." class="f-13">
+            </div>
+            <div class="detail-item">
+                <label><i class="fa-regular fa-file"></i> Attach Document</label>
+                <input type="file" name="file" class="f-13">
+            </div>
+        </div>
+
+        <div class="voice-recorder-separate mt-20">
+            <label class="mb-10 d-block fw-600"><i class="fa-solid fa-microphone"></i> Voice Explanation (Optional)</label>
+            <div class="recorder-controls">
+                <button type="button" id="start-recording" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle"></i> Record Audio</button>
+                <button type="button" id="stop-recording" class="btn btn-danger btn-sm d-none">Stop Recording</button>
+                <span id="recording-status" class="ml-15 f-13 color-light"></span>
+                <audio id="audio-preview" class="d-none mt-10 w-100" controls></audio>
+                <input type="file" name="voice_message" id="voice-blob-input" class="d-none">
+            </div>
+        </div>
+        
+        <div class="mt-30">
+            <button type="submit" class="btn btn-primary btn-lg w-100">Post Your Answer</button>
+        </div>
+    </form>
+</div>
+
+{% block extra_js %}
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+    const startBtn = document.getElementById('start-recording');
+    const stopBtn = document.getElementById('stop-recording');
+    const status = document.getElementById('recording-status');
+    const preview = document.getElementById('audio-preview');
+    const fileInput = document.getElementById('voice-blob-input');
+
+    if(startBtn) {
+        startBtn.onclick = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (event) => audioChunks.push(event.data);
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/mpeg' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    preview.src = audioUrl;
+                    preview.classList.remove('d-none');
+                    
+                    const file = new File([audioBlob], "voice_ans.mp3", {type:"audio/mpeg"});
+                    const container = new DataTransfer();
+                    container.items.add(file);
+                    fileInput.files = container.files;
+                    
+                    status.innerText = "Recording saved";
+                    audioChunks = [];
+                };
+
+                mediaRecorder.start();
+                startBtn.classList.add('d-none');
+                stopBtn.classList.remove('d-none');
+                status.innerText = "Recording...";
+            } catch (err) {
+                alert("Microphone access denied.");
+            }
+        };
+
+        stopBtn.onclick = () => {
+            mediaRecorder.stop();
+            stopBtn.classList.add('d-none');
+            startBtn.classList.remove('d-none');
+            startBtn.innerHTML = '<i class="fa-solid fa-redo"></i> Re-record';
+        };
+    }
+</script>
+{% endblock %}
+{% endblock %}
